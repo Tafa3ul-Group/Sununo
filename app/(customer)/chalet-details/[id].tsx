@@ -21,6 +21,7 @@ import { HorizontalSwiper } from "@/components/user/horizontal-swiper";
 import { HostContactCard } from "@/components/user/host-contact-card";
 import { DirectionsButton } from "@/components/user/directions-button";
 import { openDirections } from "@/utils/directions";
+import { shareChalet } from "@/utils/share-chalet";
 import { LoginPromptModal } from "@/components/user/login-prompt-modal";
 import { PrimaryButton } from "@/components/user/primary-button";
 import { ReviewSubmissionSheet, maybeRequestStoreReview } from "@/components/user/review-submission-sheet";
@@ -67,10 +68,8 @@ import {
   Dimensions,
   FlatList,
   Image,
-  Platform,
   RefreshControl,
   ScrollView,
-  Share,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -425,22 +424,7 @@ export default function ChaletDetailScreen() {
     pickTranslation(chalet.region, isRTL) || pickTranslation(chalet.city, isRTL);
   const chaletCategory = pickTranslation(chalet.category, isRTL);
 
-  // The chalet's page on sununo.app: the app opens it for anyone who has it
-  // installed (universal / app links), and everyone else gets the web page with
-  // a proper WhatsApp preview. The id alone is enough — the site redirects it
-  // to the chalet's readable address.
-  const handleShare = async () => {
-    const url = `https://sununo.app/${isRTL ? "ar" : "en"}/chalets/${chaletId}`;
-    const message = isRTL ? `${chaletName} على سنونو` : `${chaletName} on Sununo`;
-    try {
-      // Android shares `message` only, so the link has to ride inside it.
-      await Share.share(
-        Platform.OS === "ios" ? { message, url } : { message: `${message}\n${url}` },
-      );
-    } catch {
-      // Dismissing the sheet is not an error worth surfacing.
-    }
-  };
+  const handleShare = () => shareChalet(chaletId, chaletName, isRTL);
   const chaletRating = chalet.averageRating || chalet.rating || 0;
   const chaletPrice = chalet.basePrice
     ? Number(chalet.basePrice).toLocaleString()

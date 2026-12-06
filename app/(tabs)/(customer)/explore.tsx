@@ -5,6 +5,7 @@ import {
   SolarCloseCircleBold,
   SolarFireBold,
   SolarHeartBold,
+  SolarHeartLinear,
   SolarHome2Bold,
   SolarMagnifierBold,
   SolarMapBoldDuotone,
@@ -12,6 +13,7 @@ import {
   SolarMapPointWaveBoldDuotone,
   SolarMoonBold,
   SolarSettingsBold,
+  SolarShareBold,
   SolarStarBold,
   SolarSunBold,
   SolarTreeBold,
@@ -63,6 +65,8 @@ import Svg, { Path } from "react-native-svg";
 import { getChaletCover, getImageSrc, getAvatarSrc } from "@/hooks/useImageSrc";
 import { getStartingPrice } from "@/utils/format";
 import { openDirections } from "@/utils/directions";
+import { shareChalet } from "@/utils/share-chalet";
+import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
@@ -733,6 +737,12 @@ export default function ExploreScreen() {
   const [toggleFavorite] = useToggleFavoriteMutation();
 
   const handleToggleFavorite = async (chaletId: string) => {
+    // Favorites live on the account, so a guest is asked to sign in first —
+    // the same as on the chalet page.
+    if (!isAuthenticated || userType === "guest") {
+      setShowLoginPrompt(true);
+      return;
+    }
     try {
       await toggleFavorite(chaletId).unwrap();
       refetchFavorites();
@@ -1181,9 +1191,35 @@ export default function ExploreScreen() {
                   )}
                 />
 
-                {/* Heart / Favorite Button */}
-                <TouchableOpacity style={styles.favoriteBtn}>
-                  <SolarHeartBold size={24} color="#FF4B4B" />
+                {/* Favorite and share, the same pair the chalet page has */}
+                <TouchableOpacity
+                  style={styles.favoriteBtn}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                    handleToggleFavorite(selectedChalet.id);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={isRTL ? "المفضلة" : "Favorite"}
+                >
+                  {favoriteIds.includes(selectedChalet.id) ? (
+                    <SolarHeartBold size={24} color="#EA2129" />
+                  ) : (
+                    <SolarHeartLinear size={24} color="#111827" />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.favoriteBtn, styles.shareBtn]}
+                  onPress={() =>
+                    shareChalet(
+                      selectedChalet.id,
+                      pickTranslation(chaletFullDetails ?? { name: selectedChalet.title }, isRTL),
+                      isRTL,
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={isRTL ? "مشاركة الشاليه" : "Share chalet"}
+                >
+                  <SolarShareBold size={22} color="#111827" />
                 </TouchableOpacity>
 
                 {/* Pagination Dots */}
@@ -1889,6 +1925,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     ...Shadows.medium,
+  },
+  // Sits beside the heart: its 16 inset + 44 width + a 10 gap.
+  shareBtn: {
+    end: 70,
   },
   paginationDots: {
     position: "absolute",
